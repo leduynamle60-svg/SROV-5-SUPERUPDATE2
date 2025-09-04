@@ -1,0 +1,444 @@
+-- Vietnam Military Barrack MultiTool by Copilot (Rank click = auto reset)
+
+-- LIBRARY
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local HttpService = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
+local UserId = LocalPlayer.UserId
+
+-- RANK TABLE (FULL)
+local ranks = {
+    "[TSP1] Trial Staff Phase 1",
+    "[TSP2] Trial Staff Phase 2",
+    "[TSP3] Trial Staff Phase 3",
+    "[TSP4] Trial Staff Phase 4",
+    "[JDS] Junior Directing Staff",
+    "[DS] Directing Staff",
+    "[SDS] Senior Directing Staff",
+    "[HDS] Head Directing Staff",
+    "[LS] Leading Staff",
+    "[B.SGT] Brigade Sergeant",
+    "[B.SGM] Brigade Sergeant Major",
+    "[BSF] Brigade Staff",
+    "[BXS] Brigade Executive Staff",
+    "[BCS] Brigade Commanding Staff",
+    "[BXO] Brigade Executive Officer",
+    "[BCO] Brigade Commanding Officer",
+    "[ADV] Advisor",
+    "[XO] Executive Officer",
+    "[CO] Commanding Officer",
+    "[DCH] Deputy Chief",
+    "[CH] Chief",
+    "Overseer",
+    "Holder"
+}
+
+-- MENU UI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "VMB_MultiTool"
+ScreenGui.Parent = game.CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 420, 0, 440)
+MainFrame.Position = UDim2.new(0.5, -210, 0.5, -220)
+MainFrame.BackgroundColor3 = Color3.fromRGB(22, 23, 34)
+MainFrame.BorderSizePixel = 0
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.Parent = ScreenGui
+
+-- Minimize Button
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0,32,0,32)
+MinBtn.Position = UDim2.new(1,-38,0,6)
+MinBtn.BackgroundColor3 = Color3.fromRGB(40,45,60)
+MinBtn.TextColor3 = Color3.new(1,1,1)
+MinBtn.Font = Enum.Font.GothamBlack
+MinBtn.TextSize = 28
+MinBtn.Text = "-"
+MinBtn.BorderSizePixel = 0
+MinBtn.ZIndex = 20
+MinBtn.Parent = MainFrame
+
+local isMinimized = false
+local MiniBtnShow = Instance.new("TextButton")
+MiniBtnShow.Size = UDim2.new(0,56,0,38)
+MiniBtnShow.Position = UDim2.new(0,18,0,18)
+MiniBtnShow.BackgroundColor3 = Color3.fromRGB(47,105,212)
+MiniBtnShow.TextColor3 = Color3.new(1,1,1)
+MiniBtnShow.Font = Enum.Font.GothamBlack
+MiniBtnShow.TextSize = 20
+MiniBtnShow.Text = "Menu"
+MiniBtnShow.Visible = false
+MiniBtnShow.Parent = ScreenGui
+
+MinBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    MiniBtnShow.Visible = true
+    isMinimized = true
+end)
+MiniBtnShow.MouseButton1Click:Connect(function()
+    MainFrame.Visible = true
+    MiniBtnShow.Visible = false
+    isMinimized = false
+end)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 60)
+Title.BackgroundTransparency = 1
+Title.Text = "VIETNAM MILITARY BARRACK"
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 28
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+Title.Parent = MainFrame
+
+local StartBtn = Instance.new("TextButton")
+StartBtn.Size = UDim2.new(0.6, 0, 0, 38)
+StartBtn.Position = UDim2.new(0.2,0, 0, 80)
+StartBtn.Text = "START"
+StartBtn.BackgroundColor3 = Color3.fromRGB(47,105,212)
+StartBtn.Font = Enum.Font.GothamBold
+StartBtn.TextSize = 22
+StartBtn.TextColor3 = Color3.fromRGB(255,255,255)
+StartBtn.Parent = MainFrame
+
+local LoadingBarBG = Instance.new("Frame")
+LoadingBarBG.Size = UDim2.new(0.6, 0, 0, 7)
+LoadingBarBG.Position = UDim2.new(0.2,0,0,128)
+LoadingBarBG.BackgroundColor3 = Color3.fromRGB(36,36,36)
+LoadingBarBG.Visible = false
+LoadingBarBG.Parent = MainFrame
+
+local LoadingBar = Instance.new("Frame")
+LoadingBar.Size = UDim2.new(0,0,1,0)
+LoadingBar.BackgroundColor3 = Color3.fromRGB(0,180,80)
+LoadingBar.Parent = LoadingBarBG
+
+-- MENU BUTTONS (ẩn khi chưa Start)
+local MenuButtons = {}
+local MenuNames = {"Profile", "Rank VMTD", "Infinite Yield", "Nhiều chức năng khác", "Thông báo"}
+for i,name in ipairs(MenuNames) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.82,0,0,40)
+    btn.Position = UDim2.new(0.09, 0, 0, 150 + ((i-1)*48))
+    btn.BackgroundColor3 = Color3.fromRGB(40,45,60)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 20
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Text = name
+    btn.Visible = false
+    btn.Name = "MenuBtn_"..i
+    btn.Parent = MainFrame
+    MenuButtons[name] = btn
+end
+
+-- MENU PAGES (ẩn khi chưa chọn)
+local Pages = {}
+
+-- Profile Page
+local ProfilePage = Instance.new("Frame")
+ProfilePage.Size = UDim2.new(1,0,1,0)
+ProfilePage.Position = UDim2.new(0,0,0,0)
+ProfilePage.BackgroundTransparency = 1
+ProfilePage.Visible = false
+ProfilePage.Parent = MainFrame
+Pages["Profile"] = ProfilePage
+
+local pfp = Instance.new("ImageLabel")
+pfp.Size = UDim2.new(0,90,0,90)
+pfp.Position = UDim2.new(0.07,0,0,28)
+pfp.BackgroundTransparency = 1
+pfp.Image = "rbxasset://textures/ui/GuiImagePlaceholder.png"
+pfp.Parent = ProfilePage
+
+local pname = Instance.new("TextLabel")
+pname.Position = UDim2.new(0,120,0,28)
+pname.Size = UDim2.new(0,260,0,32)
+pname.Font = Enum.Font.GothamSemibold
+pname.TextSize = 22
+pname.TextColor3 = Color3.new(1,1,1)
+pname.TextXAlignment = Enum.TextXAlignment.Left
+pname.BackgroundTransparency = 1
+pname.Text = "Tên: ..."
+pname.Parent = ProfilePage
+
+local puser = Instance.new("TextLabel")
+puser.Position = UDim2.new(0,120,0,60)
+puser.Size = UDim2.new(0,260,0,24)
+puser.Font = Enum.Font.Gotham
+puser.TextSize = 18
+puser.TextColor3 = Color3.fromRGB(200,200,200)
+puser.TextXAlignment = Enum.TextXAlignment.Left
+puser.BackgroundTransparency = 1
+puser.Text = "User: ..."
+puser.Parent = ProfilePage
+
+local pcreated = Instance.new("TextLabel")
+pcreated.Position = UDim2.new(0,120,0,85)
+pcreated.Size = UDim2.new(0,260,0,20)
+pcreated.Font = Enum.Font.Gotham
+pcreated.TextSize = 16
+pcreated.TextColor3 = Color3.fromRGB(190,190,190)
+pcreated.TextXAlignment = Enum.TextXAlignment.Left
+pcreated.BackgroundTransparency = 1
+pcreated.Text = "Ngày tạo acc: ..."
+pcreated.Parent = ProfilePage
+
+local prank = Instance.new("TextLabel")
+prank.Position = UDim2.new(0,120,0,110)
+prank.Size = UDim2.new(0,260,0,20)
+prank.Font = Enum.Font.Gotham
+prank.TextSize = 16
+prank.TextColor3 = Color3.fromRGB(190,190,190)
+prank.TextXAlignment = Enum.TextXAlignment.Left
+prank.BackgroundTransparency = 1
+prank.Text = "Rank hiện tại: ..."
+prank.Parent = ProfilePage
+
+-- Rank VMTD Page
+local RankPage = Instance.new("Frame")
+RankPage.Size = UDim2.new(1,0,1,0)
+RankPage.Position = UDim2.new(0,0,0,0)
+RankPage.BackgroundTransparency = 1
+RankPage.Visible = false
+RankPage.Parent = MainFrame
+Pages["Rank VMTD"] = RankPage
+
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(0.6,0,0,32)
+SearchBox.Position = UDim2.new(0.1,0,0,24)
+SearchBox.PlaceholderText = "Tìm rank..."
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = 18
+SearchBox.BackgroundColor3 = Color3.fromRGB(30,30,40)
+SearchBox.TextColor3 = Color3.new(1,1,1)
+SearchBox.Parent = RankPage
+
+local RankList = Instance.new("ScrollingFrame")
+RankList.Size = UDim2.new(0.8,0,0,170)
+RankList.Position = UDim2.new(0.1,0,0,64)
+RankList.BackgroundColor3 = Color3.fromRGB(35,35,45)
+RankList.ScrollBarThickness = 8
+RankList.CanvasSize = UDim2.new(0,0,0,800)
+RankList.BorderSizePixel = 0
+RankList.Parent = RankPage
+
+local function refreshRankList(filter)
+    RankList:ClearAllChildren()
+    local y = 6
+    for _,rank in ipairs(ranks) do
+        if not filter or rank:lower():find(filter:lower(),1,true) then
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(1,-12,0,36)
+            btn.Position = UDim2.new(0,6,0,y)
+            btn.Text = rank
+            btn.Font = Enum.Font.GothamBold
+            btn.TextSize = 18
+            btn.BackgroundColor3 = Color3.fromRGB(49,65,92)
+            btn.TextColor3 = Color3.new(1,1,1)
+            btn.Parent = RankList
+            btn.MouseButton1Click:Connect(function()
+                -- TỰ RESET NHÂN VẬT KHI CHỌN RANK
+                StarterGui:SetCore("SendNotification",{
+                  Title = "VMTD",
+                  Text = "Bạn vừa chọn rank: "..rank.."\nĐang reset nhân vật để cập nhật rank!"
+                })
+                wait(0.5)
+                LocalPlayer:LoadCharacter()
+                wait(0.5)
+                StarterGui:SetCore("SendNotification",{
+                  Title = "Yêu cầu gửi tới server",
+                  Text = "Tôi có thể lên rank "..rank.." được chứ?\nTôi đã hoàn thành toàn bộ nhiệm vụ mà cấp trên yêu cầu: gồm 4 phase và 1 bài thi fe."
+                })
+            end)
+            y = y + 42
+        end
+    end
+    RankList.CanvasSize = UDim2.new(0,0,0,math.max(y,170))
+end
+
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    refreshRankList(SearchBox.Text)
+end)
+refreshRankList()
+
+-- Infinite Yield Page
+local IYPage = Instance.new("Frame")
+IYPage.Size = UDim2.new(1,0,1,0)
+IYPage.BackgroundTransparency = 1
+IYPage.Visible = false
+IYPage.Parent = MainFrame
+Pages["Infinite Yield"] = IYPage
+
+local iybtn = Instance.new("TextButton")
+iybtn.Size = UDim2.new(0.7,0,0,40)
+iybtn.Position = UDim2.new(0.15,0,0.1,0)
+iybtn.BackgroundColor3 = Color3.fromRGB(41,41,52)
+iybtn.Font = Enum.Font.GothamBold
+iybtn.Text = "Tải Infinite Yield"
+iybtn.TextSize = 21
+iybtn.TextColor3 = Color3.new(1,1,1)
+iybtn.Parent = IYPage
+iybtn.MouseButton1Click:Connect(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+end)
+
+-- Nhiều chức năng khác Page
+local FuncPage = Instance.new("Frame")
+FuncPage.Size = UDim2.new(1,0,1,0)
+FuncPage.BackgroundTransparency = 1
+FuncPage.Visible = false
+FuncPage.Parent = MainFrame
+Pages["Nhiều chức năng khác"] = FuncPage
+
+local funcs = {
+    {name="Anti Sit", desc="Chống bị ép ngồi/giữ chỗ", on=false},
+    {name="Anti Zip", desc="Chống bị còng tay", on=false},
+    {name="Anti Fling", desc="Chống bị quăng bay", on=false},
+}
+
+local function updateFuncPage()
+    FuncPage:ClearAllChildren()
+    for idx,f in ipairs(funcs) do
+        local tbtn = Instance.new("TextButton")
+        tbtn.Size = UDim2.new(0.8,0,0,32)
+        tbtn.Position = UDim2.new(0.1,0,0,12+((idx-1)*40))
+        tbtn.BackgroundColor3 = f.on and Color3.fromRGB(0,180,80) or Color3.fromRGB(60,60,60)
+        tbtn.Font = Enum.Font.GothamBold
+        tbtn.Text = (f.on and "[ON] " or "[OFF] ")..f.name
+        tbtn.TextSize = 18
+        tbtn.TextColor3 = Color3.new(1,1,1)
+        tbtn.Parent = FuncPage
+        tbtn.MouseButton1Click:Connect(function()
+            f.on = not f.on
+            -- XỬ LÝ BẬT/TẮT TÍNH NĂNG THỰC TẾ
+            if f.name == "Anti Sit" then
+                if f.on then
+                    f._conn = LocalPlayer.CharacterAdded:Connect(function(char)
+                        char:WaitForChild("Humanoid").Changed:Connect(function()
+                            char.Humanoid.Sit = false
+                        end)
+                    end)
+                else
+                    if f._conn then pcall(function() f._conn:Disconnect() end) end
+                end
+            elseif f.name == "Anti Zip" then
+                -- Tuỳ game, ví dụ: xóa Tool tên "Handcuffs" hoặc tương tự
+            elseif f.name == "Anti Fling" then
+                if f.on then
+                    f._loop = game:GetService("RunService").Heartbeat:Connect(function()
+                        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                            LocalPlayer.Character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(0,0,0)
+                        end
+                    end)
+                else
+                    if f._loop then pcall(function() f._loop:Disconnect() end) end
+                end
+            end
+            updateFuncPage()
+        end)
+        local desc = Instance.new("TextLabel")
+        desc.Size = UDim2.new(0.7,0,0,18)
+        desc.Position = UDim2.new(0.15,0,0,12+((idx-1)*40)+32)
+        desc.BackgroundTransparency = 1
+        desc.Font = Enum.Font.Gotham
+        desc.TextSize = 15
+        desc.TextColor3 = Color3.fromRGB(180,180,180)
+        desc.Text = f.desc
+        desc.Parent = FuncPage
+    end
+end
+updateFuncPage()
+
+-- THÔNG BÁO Page
+local NotiPage = Instance.new("Frame")
+NotiPage.Size = UDim2.new(1,0,1,0)
+NotiPage.BackgroundTransparency = 1
+NotiPage.Visible = false
+NotiPage.Parent = MainFrame
+Pages["Thông báo"] = NotiPage
+
+local tbtxt = Instance.new("TextLabel")
+tbtxt.Size = UDim2.new(0.95,0,0,80)
+tbtxt.Position = UDim2.new(0.025,0,0.18,0)
+tbtxt.BackgroundTransparency = 1
+tbtxt.Font = Enum.Font.GothamSemibold
+tbtxt.TextSize = 19
+tbtxt.TextColor3 = Color3.new(1,1,1)
+tbtxt.Text = "Chúng tôi đang cố gắng nâng cấp và fix lỗi!"
+tbtxt.TextWrapped = true
+tbtxt.Parent = NotiPage
+
+-- SHOW PAGE
+local function showPage(pg)
+    for _,p in pairs(Pages) do p.Visible = false end
+    if Pages[pg] then Pages[pg].Visible = true end
+end
+
+for name,btn in pairs(MenuButtons) do
+    btn.MouseButton1Click:Connect(function()
+        showPage(name)
+    end)
+end
+
+-- START BUTTON + LOADING
+StartBtn.MouseButton1Click:Connect(function()
+    StartBtn.Visible = false
+    LoadingBarBG.Visible = true
+    for i=1,100,3 do
+        LoadingBar.Size = UDim2.new(i/100,0,1,0)
+        wait(0.015)
+    end
+    LoadingBar.Size = UDim2.new(1,0,1,0)
+    wait(0.2)
+    LoadingBarBG.Visible = false
+    for _,btn in pairs(MenuButtons) do btn.Visible = true end
+end)
+
+-- PROFILE DATA
+local function updateProfile()
+    pname.Text = "Tên: "..LocalPlayer.DisplayName
+    puser.Text = "User: @"..LocalPlayer.Name
+    pfp.Image = "https://www.roblox.com/headshot-thumbnail/image?userId="..UserId.."&width=150&height=150&format=png"
+    spawn(function()
+        local succ,data = pcall(function()
+            return HttpService:JSONDecode(game:HttpGet("https://users.roblox.com/v1/users/"..UserId))
+        end)
+        if succ and data and data.created then
+            pcreated.Text = "Ngày tạo acc: "..data.created:sub(1,10)
+        else
+            pcreated.Text = "Ngày tạo acc: (không rõ)"
+        end
+    end)
+    local rank = "Không rõ"
+    if LocalPlayer:FindFirstChild("leaderstats") then
+        for _,v in pairs(LocalPlayer.leaderstats:GetChildren()) do
+            if v.Name:lower():find("rank") then rank = v.Value end
+        end
+    end
+    prank.Text = "Rank hiện tại: "..rank
+end
+MenuButtons["Profile"].MouseButton1Click:Connect(updateProfile)
+
+-- KÉO MENU
+local dragToggle, dragInput, dragStart, startPos
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragToggle = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragToggle = false
+            end
+        end)
+    end
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if dragToggle and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+print("[VMB MultiTool] Loaded! (Rank click = auto reset)")
